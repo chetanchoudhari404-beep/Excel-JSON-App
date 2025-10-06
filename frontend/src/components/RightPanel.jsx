@@ -1,12 +1,51 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Sheet, AlertTriangle, FolderKanban, Dot, CircleCheckBig, ChevronDown, ChevronRight } from 'lucide-react';
+import { Sheet, AlertTriangle, FolderKanban, Dot, CircleCheckBig, ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import NestedTabs from './NestedTabs';
+import SettingsModal from './SettingsModal'; 
 
 const DEFAULT_COL_WIDTH = 200;
-const ACTION_COL_WIDTH = 120;
 const DEFAULT_ROW_HEIGHT = 40;
 
-const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellEdit, isDataModified, onCellEditNested, onAddNestedRow, onDeleteNestedRow }) => {
+const toTitleCase = (str) => {
+    if (!str) return str;
+    return str.split(/[\s_-]+/)
+        .map(word =>
+            word.charAt(0).toUpperCase() + word.slice(1)
+        )
+        .join(' ');
+};
+
+const formatSheetNames = (sheetNames) => {
+    const splitNames = sheetNames.map(fullName => {
+        const segments = fullName.split('.');
+        const lastSegment = segments.pop();
+        const prefix = segments.join('.');
+        return { fullName, lastSegment, prefix };
+    });
+
+    const lastSegmentCounts = splitNames.reduce((acc, { lastSegment }) => {
+        acc[lastSegment] = (acc[lastSegment] || 0) + 1;
+        return acc;
+    }, {});
+
+    return splitNames.map(({ fullName, lastSegment, prefix }) => {
+        const isDuplicate = lastSegmentCounts[lastSegment] > 1;
+
+        let displayName;
+        if (isDuplicate && prefix) {
+            const prefixParts = prefix.split('.');
+            const lastPrefixPart = prefixParts.pop();
+            displayName = `${lastPrefixPart} / ${lastSegment}`;
+        } else {
+            displayName = lastSegment;
+        }
+
+        return { fullName, displayName: toTitleCase(displayName) };
+    });
+};
+
+const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModified, onCellEditNested, onAddNestedRow, onDeleteNestedRow, onSaveChanges }) => {
+
     const [editingCell, setEditingCell] = useState(null);
     const [columnWidths, setColumnWidths] = useState({});
     const [rowHeights, setRowHeights] = useState({});
@@ -14,7 +53,8 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
     const [resizingRow, setResizingRow] = useState(null);
     const [expandedRows, setExpandedRows] = useState({});
     const [columnsToHide, setColumnsToHide] = useState([]);
-
+    const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false); 
+    
     const colResizeInfo = useRef({ startX: 0, startWidth: 0 });
     const rowResizeInfo = useRef({ startY: 0, startHeight: 0 });
 
@@ -114,24 +154,7 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
             [rowIndex]: !prev[rowIndex]
         }));
     };
-    
-    const handleCellClick = (rowIndex, colName) => {
-        if (columnsToHide.includes(colName)) return;
-        setEditingCell({ rowIndex, colName });
-    };
 
-    const handleInputChange = (e, rowIndex, colName) => {
-        onCellEdit(e, rowIndex, colName);
-    };
-
-    const handleInputKeyDown = (e) => {
-        if (e.key === 'Enter') {
-            e.target.blur();
-        }
-    };
-
-    // NOTE: These functions are simplified to just call the parent handlers
-    // The state update logic now lives in App.jsx, where it belongs
     const handleCellEditNested = (rowIndex, nestedPath, itemIndex, nestedHeader, newValue) => {
         setEditingCell(null);
         onCellEditNested(rowIndex, nestedPath, itemIndex, nestedHeader, newValue);
@@ -146,9 +169,9 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
     };
 
     const visibleHeaders = excelData?.headers?.filter(h => !columnsToHide.includes(h)) || [];
-    const totalTableWidth = visibleHeaders.reduce((sum, header) => sum + (columnWidths[header] || DEFAULT_COL_WIDTH), 0) + ACTION_COL_WIDTH + 40;
+    const totalTableWidth = visibleHeaders.reduce((sum, header) => sum + (columnWidths[header] || DEFAULT_COL_WIDTH), 0) + 40; // + 40 for the row expander/index column
 
-    const renderTab = (sheetName) => {
+    const renderTab = (sheetName, displayName) => {
         const isActive = excelData.currentSheet === sheetName;
         return (
             <button
@@ -160,9 +183,17 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
                 onClick={() => onSheetSelected(sheetName)}
             >
                 <Sheet className='w-4 h-4 mr-1' />
-                {sheetName}
+                {displayName}
             </button>
         );
+    };
+
+    const applicationData = excelData?.fullJsonData?.data?.['application'];
+    const handleOpenSettings = async () => {
+        if (isDataModified && excelData.currentSheet !== 'data.application') {
+            alert('Please switch to a different sheet or save changes before opening settings.');
+        }
+        setIsSettingsModalOpen(true);
     };
 
     if (excelData && excelData.error) {
@@ -177,40 +208,50 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
         );
     }
 
+
+    const sheetsToIgnore = ['data.pageConfig', 'data.application', 'data.apiconfig'];
+    const filteredSheetNames = excelData?.sheetNames?.filter(name =>
+        !sheetsToIgnore.includes(name)
+    ) || [];
+
+    const tabsToRender = formatSheetNames(filteredSheetNames);
+
     return (
         <div className='flex-1 p-4 flex flex-col overflow-hidden bg-gray-900 text-gray-100 font-sans'>
             {excelData ? (
                 <div className='w-full h-full flex flex-col'>
                     <div className='flex justify-between items-start mb-4'>
-                        <div className='flex flex-col items-start'>
-                            <div className='flex gap-2 items-center text-xl font-semibold text-white mb-1'>
-                                <FolderKanban className='w-6 h-6 text-cyan-400' />
-                                <h1>{excelData.filename}</h1>
+                        
+                            <div className='flex flex-col items-start'>
+                                <div className='flex gap-2 items-center text-xl font-semibold text-white mb-1'>
+                                    <FolderKanban className='w-6 h-6 text-cyan-400' />
+                                    <h1>{excelData.filename}</h1>
+                                </div>
+                                {isDataModified ? (
+                                    <div className='flex items-center text-sm text-yellow-400'>
+                                        <Dot className='w-6 h-6 animate-pulse' />
+                                        <span>Unsaved Changes (Auto-save on sheet switch)</span>
+                                    </div>
+                                ) : (
+                                    <div className='flex items-center text-sm text-green-400'>
+                                        <CircleCheckBig className='w-3 h-3 mr-1' />
+                                        <span>All changes saved.</span>
+                                    </div>
+                                )}
                             </div>
-                            {isDataModified ? (
-                                <div className='flex items-center text-sm text-yellow-400'>
-                                    <Dot className='w-6 h-6 animate-pulse' />
-                                    <span>Unsaved Changes (Auto-save on sheet switch)</span>
-                                </div>
-                            ) : (
-                                <div className='flex items-center text-sm text-green-400'>
-                                    <CircleCheckBig className='w-3 h-3 mr-1' />
-                                    <span>All changes saved.</span>
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex gap-3">
                             <button
-                                onClick={onAddRow}
-                                className='p-2 px-4 bg-green-600 rounded-lg text-sm text-white font-medium hover:bg-green-700 transition flex items-center shadow-lg'
+                                onClick={handleOpenSettings}
+                                className='px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition-colors flex items-center'
+                                title='Edit Application Settings (data.application sheet)'
                             >
-                                <Plus className='w-4 h-4 mr-1' /> Add Row
+                                <Settings className='w-4 h-4 mr-2' />
+                                Settings
                             </button>
-                        </div>
+                        
                     </div>
-                    {excelData.sheetNames && excelData.sheetNames.length > 0 && (
+                    {tabsToRender.length > 0 && (
                         <div className='flex overflow-x-auto mb-4 bg-gray-800 rounded-t-lg border-b border-gray-700'>
-                            {excelData.sheetNames.map(renderTab)}
+                            {tabsToRender.map(tab => renderTab(tab.fullName, tab.displayName))}
                         </div>
                     )}
                     <div className='flex-1 overflow-auto border border-gray-700 rounded-b-lg shadow-2xl'>
@@ -224,7 +265,6 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
                                     {visibleHeaders.map(header => (
                                         <col key={header} style={{ width: `${columnWidths[header] || DEFAULT_COL_WIDTH}px` }} />
                                     ))}
-                                    <col style={{ width: `${ACTION_COL_WIDTH}px` }} />
                                 </colgroup>
                                 <thead className='bg-gray-800 sticky top-0 z-10 shadow-md'>
                                     <tr>
@@ -236,22 +276,16 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
                                                 className='p-3 border-r border-gray-700 text-left font-semibold text-green-400 whitespace-nowrap overflow-hidden relative select-none'
                                             >
                                                 <div className="flex items-center h-full">
-                                                    {header}
+                                                    {toTitleCase(header)}
                                                 </div>
                                                 <div
                                                     className={`absolute top-0 right-0 h-full w-2 z-20 transition-colors cursor-col-resize 
-                                                    ${resizingCol === header ? 'bg-green-500' : 'hover:bg-green-500/50'}`}
+                                                        ${resizingCol === header ? 'bg-green-500' : 'hover:bg-green-500/50'}`}
                                                     onMouseDown={(e) => handleMouseDown(e, header)}
                                                     style={{ width: '8px', right: '-4px' }}
                                                 />
                                             </th>
                                         ))}
-                                        <th
-                                            className='p-3 text-center text-red-400 whitespace-nowrap border-l border-gray-700'
-                                            style={{ width: `${ACTION_COL_WIDTH}px` }}
-                                        >
-                                            Actions
-                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -262,7 +296,7 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
                                                     className='hover:bg-gray-800 transition odd:bg-gray-900 even:bg-gray-950/50 text-gray-200'
                                                     style={{ height: `${rowHeights[index] || DEFAULT_ROW_HEIGHT}px` }}
                                                 >
-                                                    <td className="p-0 border-r border-b border-gray-700 w-10 text-center">
+                                                    <td className="p-0 border-r border-b border-gray-700 w-10 text-center relative">
                                                         {columnsToHide.length > 0 && (
                                                             <button
                                                                 onClick={() => handleToggleExpand(index)}
@@ -271,55 +305,34 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
                                                                 {expandedRows[index] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                                             </button>
                                                         )}
-                                                    </td>
-                                                    {visibleHeaders.map(header => (
-                                                        <td
-                                                            key={header}
-                                                            className={`border-r border-b border-gray-700 transition cursor-pointer p-0 align-top relative`}
-                                                            onClick={() => handleCellClick(index, header)}
-                                                            style={{ height: '100%' }}
-                                                        >
-                                                            {editingCell?.rowIndex === index && editingCell?.colName === header ? (
-                                                                <input
-                                                                    type="text"
-                                                                    value={row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
-                                                                    onBlur={() => setEditingCell(null)}
-                                                                    onChange={(e) => handleInputChange(e, index, header)}
-                                                                    onKeyDown={handleInputKeyDown}
-                                                                    autoFocus
-                                                                    className="w-full h-full bg-black text-white border border-green-500 rounded-none focus:ring-0 focus:outline-none px-2"
-                                                                />
-                                                            ) : (
-                                                                <div className="w-full h-full px-2 py-1 overflow-hidden text-ellipsis whitespace-wrap flex items-center"
-                                                                    title={row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
-                                                                >
-                                                                    {row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
-                                                                </div>
-                                                            )}
-                                                        </td>
-                                                    ))}
-                                                    <td className='p-1 border-b border-gray-700 text-center relative'>
-                                                        <button
-                                                            onClick={() => onDeleteRow(index)}
-                                                            className='text-red-500 hover:text-red-400 transition font-medium text-xs flex items-center justify-center mx-auto p-1 rounded hover:bg-red-900/50'
-                                                        >
-                                                            <Trash2 className='w-4 h-4 mr-1' /> Delete
-                                                        </button>
                                                         <div
                                                             className={`absolute bottom-0 left-0 w-full z-20 transition-colors cursor-row-resize 
-                                                            ${resizingRow === index ? 'bg-green-500' : 'hover:bg-green-500/50'}`}
+                                                                ${resizingRow === index ? 'bg-green-500' : 'hover:bg-gray-700/50'}`}
                                                             onMouseDown={(e) => handleRowMouseDown(e, index)}
                                                             style={{ height: '4px', bottom: '-2px' }}
                                                         />
                                                     </td>
+                                                    {visibleHeaders.map(header => (
+                                                        <td
+                                                            key={header}
+                                                            className={`border-r border-b border-gray-700 transition p-0 align-top relative`}
+                                                            style={{ height: '100%' }}
+                                                        >
+                                                            <div className="w-full h-full px-2 py-1 overflow-hidden text-ellipsis whitespace-wrap flex items-center bg-gray-900/50 hover:cursor-not-allowed"
+                                                                title={row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
+                                                            >
+                                                                {row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
+                                                            </div>
+                                                        </td>
+                                                    ))}
                                                 </tr>
                                                 {expandedRows[index] && (
                                                     <tr key={`${index}-nested`}>
-                                                        <td colSpan={visibleHeaders.length + 2}>
+                                                        <td colSpan={visibleHeaders.length + 1}>
                                                             <NestedTabs
                                                                 data={excelData.rows[index]}
                                                                 headers={columnsToHide}
-                                                                rowIndex={index} 
+                                                                rowIndex={index}
                                                                 onCellEditNested={handleCellEditNested}
                                                                 onAddNestedRow={handleAddNestedRow}
                                                                 onDeleteNestedRow={handleDeleteNestedRow}
@@ -334,7 +347,7 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
                                             <td colSpan={excelData.headers.length + 1}>
                                                 <div className='p-8 text-center text-gray-400 bg-gray-800 h-full flex items-center justify-center'>
                                                     <p className='text-lg'>
-                                                        No data rows found in this sheet. Use <strong className="text-green-400">Add Row</strong> to start.
+                                                        No data rows found in this sheet.
                                                     </p>
                                                 </div>
                                             </td>
@@ -354,9 +367,19 @@ const RightPanel = ({ excelData, onSheetSelected, onAddRow, onDeleteRow, onCellE
             ) : (
                 <div className='h-full flex items-center justify-center text-gray-500'>
                     <p className='text-xl p-8 bg-gray-800 rounded-lg shadow-xl border border-gray-700'>
-                        Select an Excel file from the left panel to display its data.
+                        Select an Json file from the left panel to display its data.
                     </p>
                 </div>
+            )}
+
+            {isSettingsModalOpen && applicationData && (
+                <SettingsModal
+                    data={applicationData}
+                    onClose={() => setIsSettingsModalOpen(false)}
+                    onSave={onSaveChanges}
+                    handleSettingEdit={handleSettingEdit}
+                    isDataModified={isDataModified} 
+                />
             )}
         </div>
     );

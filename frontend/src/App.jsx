@@ -12,6 +12,7 @@ const App = () => {
     const [selectedFileData, setSelectedFileData] = useState(null);
     const [activeFilePath, setActiveFilePath] = useState(null);
     const [isDataModified, setIsDataModified] = useState(false);
+    const [toggleLeftPanel, setToggleLeftPanel] = useState(true);
 
     const fetchExcelData = async (filePath, sheetName) => {
         try {
@@ -121,115 +122,111 @@ const App = () => {
         }
     };
 
-    const handleCellEdit = useCallback((e, rowIndex, colName) => {
-        const newValue = e.target.value;
-        if (!selectedFileData || !selectedFileData.rows) return;
-
-        const newRows = selectedFileData.rows.map((row, index) => {
-            if (index === rowIndex) {
-                return { ...row, [colName]: newValue };
-            }
-            return row;
-        });
-
-        setSelectedFileData(prevData => {
-            if (!prevData) return null;
-            const newFullJsonData = updateNestedObject(prevData.fullJsonData, prevData.currentSheet, newRows);
-            return {
-                ...prevData,
-                rows: newRows,
-                fullJsonData: newFullJsonData
-            };
-        });
-        setIsDataModified(true);
-    }, [selectedFileData]);
-
-    const handleAddRow = useCallback(() => {
-        if (!selectedFileData || !selectedFileData.headers) return;
-        const newRow = selectedFileData.headers.reduce((acc, header) => ({ ...acc, [header]: '' }), {});
-
-        setSelectedFileData(prevData => {
-            if (!prevData) return null;
-            const newRows = [...prevData.rows, newRow];
-            const newFullJsonData = updateNestedObject(prevData.fullJsonData, prevData.currentSheet, newRows);
-            return {
-                ...prevData,
-                rows: newRows,
-                fullJsonData: newFullJsonData
-            };
-        });
-        setIsDataModified(true);
-    }, [selectedFileData]);
-
-    const handleDeleteRow = useCallback((rowIndex) => {
-        if (!selectedFileData || !selectedFileData.rows) return;
-
-        setSelectedFileData(prevData => {
-            if (!prevData) return null;
-            const newRows = prevData.rows.filter((_, index) => index !== rowIndex);
-            const newFullJsonData = updateNestedObject(prevData.fullJsonData, prevData.currentSheet, newRows);
-            return {
-                ...prevData,
-                rows: newRows,
-                fullJsonData: newFullJsonData
-            };
-        });
-        setIsDataModified(true);
-    }, [selectedFileData]);
-
     const handleCellEditNested = useCallback((rowIndex, fullPathSegment, itemIndex, nestedHeader, newValue) => {
-    setSelectedFileData(prevData => {
-        if (!prevData) return null;
+        setSelectedFileData(prevData => {
+            if (!prevData) return null;
 
-        let fullPath;
+            let fullPath;
 
-        // 1. Path Root: SheetName[rowIndex]
-        const pathRoot = `${prevData.currentSheet}[${rowIndex}]`;
-        
-        // 2. Path Segment: fullPathSegment (e.g., 'items' or 'items[0].subitems')
+            // 1. Path Root: SheetName[rowIndex]
+            const pathRoot = `${prevData.currentSheet}[${rowIndex}]`;
 
-        if (itemIndex === -1) {
-            // Case for Single Object Edit (e.g., { meta: 'value' })
-            // Path: SheetName[rowIndex].fullPathSegment.nestedHeader
-            // fullPathSegment is the key for the object (e.g., 'metadata')
-            fullPath = `${pathRoot}.${fullPathSegment}.${nestedHeader}`;
-        } else {
-            // Case for Array of Objects Edit (e.g., [{ id: 1 }, { id: 2 }])
-            // Path: SheetName[rowIndex].fullPathSegment[itemIndex].nestedHeader
-            fullPath = `${pathRoot}.${fullPathSegment}[${itemIndex}].${nestedHeader}`;
-        }
+            // 2. Path Segment: fullPathSegment (e.g., 'items' or 'items[0].subitems')
 
-        // Clean up: removes any resulting double dots or leading dots
-        fullPath = fullPath.replace(/\.+/g, '.').replace(/^\./, '');
+            if (itemIndex === -1) {
+                // Case for Single Object Edit (e.g., { meta: 'value' })
+                // Path: SheetName[rowIndex].fullPathSegment.nestedHeader
+                // fullPathSegment is the key for the object (e.g., 'metadata')
+                fullPath = `${pathRoot}.${fullPathSegment}.${nestedHeader}`;
+            } else {
+                // Case for Array of Objects Edit (e.g., [{ id: 1 }, { id: 2 }])
+                // Path: SheetName[rowIndex].fullPathSegment[itemIndex].nestedHeader
+                fullPath = `${pathRoot}.testCases[0].${fullPathSegment}[${itemIndex}].${nestedHeader}`;
+            }
 
-        console.log(`Editing Path: ${fullPath} with value: ${newValue}`); // Debug
+            // Clean up: removes any resulting double dots or leading dots
+            fullPath = fullPath.replace(/\.+/g, '.').replace(/^\./, '');
 
-        const newFullJsonData = updateNestedObject(prevData.fullJsonData, fullPath, newValue);
+            console.log(`Editing Path: ${fullPath} with value: ${newValue}`); // Debug
 
-        // This line is crucial: It must fetch the top-level array for the current sheet
-        const newRows = getNestedValue(newFullJsonData, prevData.currentSheet);
+            const newFullJsonData = updateNestedObject(prevData.fullJsonData, fullPath, newValue);
 
-        return {
-            ...prevData,
-            rows: newRows,
-            fullJsonData: newFullJsonData
-        };
-    });
-    setIsDataModified(true);
-}, []);
+            // This line is crucial: It must fetch the top-level array for the current sheet
+            const newRows = getNestedValue(newFullJsonData, prevData.currentSheet);
+
+            return {
+                ...prevData,
+                rows: newRows,
+                fullJsonData: newFullJsonData
+            };
+        });
+        setIsDataModified(true);
+    }, []);
+
+     const handleSettingEdit = useCallback((key, newValue) => {
+        setSelectedFileData(prevData => {
+            if (!prevData) return null;
+
+            let fullPath = `data.application.[0].${key}`;
+            
+            // Clean up: removes any resulting double dots or leading dots
+            fullPath = fullPath.replace(/\.+/g, '.').replace(/^\./, '');
+
+            console.log(`Editing Path: ${fullPath} with value: ${newValue}`); // Debug
+
+            const newFullJsonData = updateNestedObject(prevData.fullJsonData, fullPath, newValue);
+
+            // This line is crucial: It must fetch the top-level array for the current sheet
+            const newRows = getNestedValue(newFullJsonData, prevData.currentSheet);
+
+            return {
+                ...prevData,
+                rows: newRows,
+                fullJsonData: newFullJsonData
+            };
+        });
+        setIsDataModified(true);
+    }, []);
 
     const handleAddNestedRow = useCallback((rowIndex, nestedColumn) => {
         setSelectedFileData(prevData => {
             if (!prevData) return null;
 
-            // The path to the array we want to append to: SheetName[MainRowIndex].NestedColumnName
-            const arrayPath = `${prevData.currentSheet}[${rowIndex}].${nestedColumn}`;
+            const arrayPath = `${prevData.currentSheet}[${rowIndex}].testCases[0].${nestedColumn}`;
 
             const currentArray = getNestedValue(prevData.fullJsonData, arrayPath) || [];
 
-            // Determine headers for the new row
-            const newNestedHeaders = currentArray.length > 0 ? Object.keys(currentArray[0]) : ['new_key']; // Fallback for empty array
-            const newNestedRow = newNestedHeaders.reduce((acc, header) => ({ ...acc, [header]: '' }), {});
+            // --- MODIFIED LOGIC START ---
+
+            const previousRow = currentArray.length > 0
+                ? currentArray[currentArray.length - 1]
+                : null;
+
+            let newNestedRow = {};
+
+            // 1. Determine headers: Use keys from the previous row or fall back to an empty object for headers
+            const headers = previousRow ? Object.keys(previousRow) : [];
+
+            // 2. Initialize the new row with empty strings for all known headers
+            headers.forEach(header => {
+                // For nested arrays/objects, initialize them as empty {} or [] to avoid reference issues
+                if (typeof previousRow[header] === 'object' && previousRow[header] !== null) {
+                    newNestedRow[header] = Array.isArray(previousRow[header]) ? [] : {};
+                } else {
+                    // Initialize all simple fields to an empty string ('')
+                    newNestedRow[header] = '';
+                }
+            });
+
+            // 3. SPECIAL LOGIC: Copy 'testCaseId' value from the previous row, if it exists
+            if (previousRow && previousRow.testCaseId !== undefined) {
+                newNestedRow.testCaseId = previousRow.testCaseId;
+            }
+            // Note: If you want to only copy the ID, but perhaps append a suffix 
+            // like "_Copy" to show it's duplicated, you could do:
+            // newNestedRow.testCaseId = `${previousRow.testCaseId}_Copy`;
+
+            // --- MODIFIED LOGIC END ---
 
             const newArray = [...currentArray, newNestedRow];
 
@@ -237,7 +234,7 @@ const App = () => {
 
             // Re-fetch data to keep the UI in sync
             const newRows = getNestedValue(newFullJsonData, prevData.currentSheet);
-            // console.log(newRows);
+
             return {
                 ...prevData,
                 rows: newRows,
@@ -252,7 +249,7 @@ const App = () => {
             if (!prevData) return null;
 
             // The path to the array we want to modify: SheetName[MainRowIndex].NestedColumnName
-            const arrayPath = `${prevData.currentSheet}[${rowIndex}].${nestedColumn}`;
+            const arrayPath = `${prevData.currentSheet}[${rowIndex}].testCases[0].${nestedColumn}`;
 
             const currentArray = getNestedValue(prevData.fullJsonData, arrayPath);
             const newArray = currentArray.filter((_, idx) => idx !== itemIndex);
@@ -271,8 +268,6 @@ const App = () => {
         setIsDataModified(true);
     }, []);
 
-    // Recursive helper function to update nested object by path
-    // New, Immutable update function for App.js
     const updateNestedObject = (obj, path, value) => {
         // 1. Break the path into parts (handling key[index] notation)
         const parts = path.split('.').flatMap(part => {
@@ -316,14 +311,12 @@ const App = () => {
                 };
             }
 
-            // Fallback for non-object/array values (shouldn't happen with correct path)
             return currentObj;
         };
 
         return update(obj, parts);
     };
 
-    // Helper to get nested value by path
     const getNestedValue = (obj, path) => {
         const parts = path.split('.').flatMap(part => {
             const match = part.match(/^(.*?)\[(\d+)\]$/);
@@ -336,12 +329,10 @@ const App = () => {
         return parts.reduce((acc, part) => {
             if (acc === undefined || acc === null) return undefined;
 
-            // Check if the part is an array index
             const index = parseInt(part);
             if (!isNaN(index) && Array.isArray(acc)) {
                 return acc[index];
             }
-            // Otherwise, treat it as an object key
             else {
                 return acc[part];
             }
@@ -373,16 +364,15 @@ const App = () => {
                 onFileUpload={handleFileUpload}
                 excelData={selectedFileData}
                 onSheetSelected={handleSheetSelection}
-                onSaveChanges={handleSaveChanges}
-                onAddRow={handleAddRow}
-                onDeleteRow={handleDeleteRow}
-                onCellEdit={handleCellEdit}
                 isDataModified={isDataModified}
                 onCellEditNested={handleCellEditNested}
                 onAddNestedRow={handleAddNestedRow}
                 onDeleteNestedRow={handleDeleteNestedRow}
+                onSaveChanges={handleSaveChanges}
+                handleSettingEdit={handleSettingEdit}
+                toggleLeftPanel={toggleLeftPanel}
             />
-            <Footer />
+            <Footer setToggleLeftPanel={setToggleLeftPanel} toggleLeftPanel={toggleLeftPanel} />
             <ToastContainer autoClose={2000} />
         </div>
     );

@@ -90,7 +90,7 @@ router.get('/excel-data', (req, res) => {
 
         const currentSheetPath = selectedSheet && sheetNames.includes(selectedSheet)
             ? selectedSheet
-            : sheetNames[0];
+            : sheetNames[1];
 
         const selectedSheetData = foundArrays.find(arr => arr.path === currentSheetPath);
         const dataToDisplay = selectedSheetData ? selectedSheetData.data : [];

@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const excelRoutes = require('./routes/excel-routes'); 
+const jsonRoutes = require('./routes/json-routes'); 
 
 const app = express();
 const port = 3000;
@@ -8,8 +8,8 @@ const port = 3000;
 app.use(cors());
 app.use(express.json()); 
 
-// Excel Routes
-app.use('/excel', excelRoutes); 
+// Json Routes
+app.use('/json', jsonRoutes); 
 
 // Test Route
 app.get('/', (req, res) => {

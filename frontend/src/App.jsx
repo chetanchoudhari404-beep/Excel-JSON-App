@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ThemeProvider } from './context/ThemeContext';
 import Header from './components/Header';
 import Container from './components/Container';
 import Footer from './components/Footer';
@@ -18,7 +19,7 @@ const App = () => {
         try {
             setSelectedFileData(null);
 
-            let url = `${API_BASE_URL}/excel/excel-data?path=${encodeURIComponent(filePath)}`;
+            let url = `${API_BASE_URL}/json/json-data?path=${encodeURIComponent(filePath)}`;
             if (sheetName) {
                 url += `&sheet=${encodeURIComponent(sheetName)}`;
             }
@@ -67,7 +68,7 @@ const App = () => {
         formData.append('excelFile', file);
 
         try {
-            const response = await fetch(`${API_BASE_URL}/excel/upload`, {
+            const response = await fetch(`${API_BASE_URL}/json/upload`, {
                 method: 'POST',
                 body: formData,
             });
@@ -103,7 +104,7 @@ const App = () => {
         }
 
         try {
-            const response = await fetch(`${API_BASE_URL}/excel/excel-data/save`, {
+            const response = await fetch(`${API_BASE_URL}/json/json-data/save`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ filePath: activeFilePath, fullJsonData: selectedFileData.fullJsonData }),
@@ -141,7 +142,7 @@ const App = () => {
             } else {
                 // Case for Array of Objects Edit (e.g., [{ id: 1 }, { id: 2 }])
                 // Path: SheetName[rowIndex].fullPathSegment[itemIndex].nestedHeader
-                fullPath = `${pathRoot}.testCases[0].${fullPathSegment}[${itemIndex}].${nestedHeader}`;
+                fullPath = `${pathRoot}.${fullPathSegment}[${itemIndex}].${nestedHeader}`;
             }
 
             // Clean up: removes any resulting double dots or leading dots
@@ -163,12 +164,12 @@ const App = () => {
         setIsDataModified(true);
     }, []);
 
-     const handleSettingEdit = useCallback((key, newValue) => {
+    const handleSettingEdit = useCallback((key, newValue) => {
         setSelectedFileData(prevData => {
             if (!prevData) return null;
 
             let fullPath = `data.application.[0].${key}`;
-            
+
             // Clean up: removes any resulting double dots or leading dots
             fullPath = fullPath.replace(/\.+/g, '.').replace(/^\./, '');
 
@@ -192,7 +193,7 @@ const App = () => {
         setSelectedFileData(prevData => {
             if (!prevData) return null;
 
-            const arrayPath = `${prevData.currentSheet}[${rowIndex}].testCases[0].${nestedColumn}`;
+            const arrayPath = `${prevData.currentSheet}[${rowIndex}].${nestedColumn}`;
 
             const currentArray = getNestedValue(prevData.fullJsonData, arrayPath) || [];
 
@@ -249,7 +250,7 @@ const App = () => {
             if (!prevData) return null;
 
             // The path to the array we want to modify: SheetName[MainRowIndex].NestedColumnName
-            const arrayPath = `${prevData.currentSheet}[${rowIndex}].testCases[0].${nestedColumn}`;
+            const arrayPath = `${prevData.currentSheet}[${rowIndex}].${nestedColumn}`;
 
             const currentArray = getNestedValue(prevData.fullJsonData, arrayPath);
             const newArray = currentArray.filter((_, idx) => idx !== itemIndex);
@@ -342,7 +343,7 @@ const App = () => {
     useEffect(() => {
         const fetchFiles = async () => {
             try {
-                const response = await fetch(`${API_BASE_URL}/excel/files`);
+                const response = await fetch(`${API_BASE_URL}/json/files`);
                 if (!response.ok) {
                     throw new Error('Failed to fetch file list');
                 }
@@ -356,25 +357,27 @@ const App = () => {
     }, []);
 
     return (
-        <div className='flex flex-col w-screen h-screen text-white bg-gray-900 overflow-hidden'>
-            <Header />
-            <Container
-                excelFiles={excelFiles}
-                onFileSelected={handleFileSelection}
-                onFileUpload={handleFileUpload}
-                excelData={selectedFileData}
-                onSheetSelected={handleSheetSelection}
-                isDataModified={isDataModified}
-                onCellEditNested={handleCellEditNested}
-                onAddNestedRow={handleAddNestedRow}
-                onDeleteNestedRow={handleDeleteNestedRow}
-                onSaveChanges={handleSaveChanges}
-                handleSettingEdit={handleSettingEdit}
-                toggleLeftPanel={toggleLeftPanel}
-            />
-            <Footer setToggleLeftPanel={setToggleLeftPanel} toggleLeftPanel={toggleLeftPanel} />
-            <ToastContainer autoClose={2000} />
-        </div>
+        <ThemeProvider>
+            <div className='flex flex-col w-screen h-screen text-white bg-gray-900 overflow-hidden'>
+                <Header />
+                <Container
+                    excelFiles={excelFiles}
+                    onFileSelected={handleFileSelection}
+                    onFileUpload={handleFileUpload}
+                    excelData={selectedFileData}
+                    onSheetSelected={handleSheetSelection}
+                    isDataModified={isDataModified}
+                    onCellEditNested={handleCellEditNested}
+                    onAddNestedRow={handleAddNestedRow}
+                    onDeleteNestedRow={handleDeleteNestedRow}
+                    onSaveChanges={handleSaveChanges}
+                    handleSettingEdit={handleSettingEdit}
+                    toggleLeftPanel={toggleLeftPanel}
+                />
+                <Footer setToggleLeftPanel={setToggleLeftPanel} toggleLeftPanel={toggleLeftPanel} />
+                <ToastContainer autoClose={2000} />
+            </div>
+        </ThemeProvider>
     );
 };
 

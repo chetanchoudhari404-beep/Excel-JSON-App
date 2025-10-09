@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Sheet, AlertTriangle, FolderKanban, Dot, CircleCheckBig, ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import NestedTabs from './NestedTabs';
-import SettingsModal from './SettingsModal'; 
+import SettingsModal from './SettingsModal';
+import { useTheme } from '../context/ThemeContext';
 
 const DEFAULT_COL_WIDTH = 200;
 const DEFAULT_ROW_HEIGHT = 40;
@@ -46,6 +47,8 @@ const formatSheetNames = (sheetNames) => {
 
 const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModified, onCellEditNested, onAddNestedRow, onDeleteNestedRow, onSaveChanges }) => {
 
+    const { theme } = useTheme();
+
     const [editingCell, setEditingCell] = useState(null);
     const [columnWidths, setColumnWidths] = useState({});
     const [rowHeights, setRowHeights] = useState({});
@@ -53,8 +56,8 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
     const [resizingRow, setResizingRow] = useState(null);
     const [expandedRows, setExpandedRows] = useState({});
     const [columnsToHide, setColumnsToHide] = useState([]);
-    const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false); 
-    
+    const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+
     const colResizeInfo = useRef({ startX: 0, startWidth: 0 });
     const rowResizeInfo = useRef({ startY: 0, startHeight: 0 });
 
@@ -177,9 +180,9 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
             <button
                 key={sheetName}
                 className={`py-2 px-4 text-sm font-medium transition flex items-center ${isActive
-                    ? 'bg-gray-700 border-b-2 border-green-500 text-green-400'
-                    : 'bg-gray-800 hover:bg-gray-700 text-white'
-                    } rounded-t-lg focus:outline-none`}
+                    ? theme === 'dark' ? 'bg-gray-700 border-b-2 border-green-500 text-green-400' : 'border-b-3 border-blue-500'
+                    : theme === 'dark' ? 'bg-gray-800 hover:bg-gray-700 text-white' : 'hover:bg-gray-300'
+                    } rounded-t focus:outline-none`}
                 onClick={() => onSheetSelected(sheetName)}
             >
                 <Sheet className='w-4 h-4 mr-1' />
@@ -217,44 +220,44 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
     const tabsToRender = formatSheetNames(filteredSheetNames);
 
     return (
-        <div className='flex-1 p-4 flex flex-col overflow-hidden bg-gray-900 text-gray-100 font-sans'>
+        <div className={`flex-1 p-4 flex flex-col overflow-hidden ${theme === 'dark' ? 'bg-gray-900 text-gray-100' : 'bg-gray-100 text-black'} font-sans`}>
             {excelData ? (
                 <div className='w-full h-full flex flex-col'>
                     <div className='flex justify-between items-start mb-4'>
-                        
-                            <div className='flex flex-col items-start'>
-                                <div className='flex gap-2 items-center text-xl font-semibold text-white mb-1'>
-                                    <FolderKanban className='w-6 h-6 text-cyan-400' />
-                                    <h1>{excelData.filename}</h1>
-                                </div>
-                                {isDataModified ? (
-                                    <div className='flex items-center text-sm text-yellow-400'>
-                                        <Dot className='w-6 h-6 animate-pulse' />
-                                        <span>Unsaved Changes (Auto-save on sheet switch)</span>
-                                    </div>
-                                ) : (
-                                    <div className='flex items-center text-sm text-green-400'>
-                                        <CircleCheckBig className='w-3 h-3 mr-1' />
-                                        <span>All changes saved.</span>
-                                    </div>
-                                )}
+
+                        <div className='flex flex-col items-start gap-1'>
+                            <div className='flex gap-2 items-center text-lg font-semibold'>
+                                <FolderKanban className='w-5 h-5' />
+                                <h1>{excelData.filename}</h1>
                             </div>
-                            <button
-                                onClick={handleOpenSettings}
-                                className='px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition-colors flex items-center'
-                                title='Edit Application Settings (data.application sheet)'
-                            >
-                                <Settings className='w-4 h-4 mr-2' />
-                                Settings
-                            </button>
-                        
+                            {isDataModified ? (
+                                <div className={`flex items-center text-xs ${theme === 'dark' ? 'text-yellow-400' : 'text-red-600'}`}>
+                                    <Dot className='w-6 h-6 animate-pulse' />
+                                    <span>Unsaved Changes (Auto-save on sheet switch)</span>
+                                </div>
+                            ) : (
+                                <div className={`flex items-center text-xs ${theme === 'dark' ? 'text-green-400' : 'text-blue-700'}`}>
+                                    <CircleCheckBig className='w-3 h-3 mr-1' />
+                                    <span>All changes saved.</span>
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            onClick={handleOpenSettings}
+                            className={`px-4 py-2 ${theme === 'dark' ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-400 hover:bg-gray-500'} rounded-lg text-sm font-medium transition-colors flex items-center cursor-pointer`}
+                            title='Edit Application Settings (data.application sheet)'
+                        >
+                            <Settings className='w-4 h-4 mr-2' />
+                            Settings
+                        </button>
+
                     </div>
                     {tabsToRender.length > 0 && (
-                        <div className='flex overflow-x-auto mb-4 bg-gray-800 rounded-t-lg border-b border-gray-700'>
+                        <div className={`flex overflow-x-auto mb-4 ${theme === 'dark' ? 'bg-gray-800 border-b border-gray-700' : 'bg-gray-200'} rounded`}>
                             {tabsToRender.map(tab => renderTab(tab.fullName, tab.displayName))}
                         </div>
                     )}
-                    <div className='flex-1 overflow-auto border border-gray-700 rounded-b-lg shadow-2xl'>
+                    <div className={`flex-1 overflow-auto border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'} rounded-b-lg shadow-2xl`}>
                         {excelData.headers.length > 0 ? (
                             <table
                                 className='text-sm table-fixed border-collapse'
@@ -266,14 +269,14 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
                                         <col key={header} style={{ width: `${columnWidths[header] || DEFAULT_COL_WIDTH}px` }} />
                                     ))}
                                 </colgroup>
-                                <thead className='bg-gray-800 sticky top-0 z-10 shadow-md'>
+                                <thead className={`${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'} sticky top-0 z-10 shadow-md`}>
                                     <tr>
-                                        <th className="p-3 border-r border-gray-700 w-10"></th>
+                                        <th className={`p-3 border-r ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'} w-10`}></th>
                                         {visibleHeaders.map(header => (
                                             <th
                                                 key={header}
                                                 style={{ width: `${columnWidths[header] || DEFAULT_COL_WIDTH}px` }}
-                                                className='p-3 border-r border-gray-700 text-left font-semibold text-green-400 whitespace-nowrap overflow-hidden relative select-none'
+                                                className={`p-3 border-r ${theme === 'dark' ? 'border-gray-700 text-green-400' : 'border-gray-300'} text-left font-semibold whitespace-nowrap overflow-hidden relative select-none`}
                                             >
                                                 <div className="flex items-center h-full">
                                                     {toTitleCase(header)}
@@ -293,10 +296,10 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
                                         excelData.rows.map((row, index) => (
                                             <React.Fragment key={index}>
                                                 <tr
-                                                    className='hover:bg-gray-800 transition odd:bg-gray-900 even:bg-gray-950/50 text-gray-200'
+                                                    className={`transition ${theme === 'dark' ? 'hover:bg-gray-800' : 'hover:bg-gray-300'}`}
                                                     style={{ height: `${rowHeights[index] || DEFAULT_ROW_HEIGHT}px` }}
                                                 >
-                                                    <td className="p-0 border-r border-b border-gray-700 w-10 text-center relative">
+                                                    <td className={`p-0 border-r border-b ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'} w-10 text-center relative`}>
                                                         {columnsToHide.length > 0 && (
                                                             <button
                                                                 onClick={() => handleToggleExpand(index)}
@@ -315,10 +318,10 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
                                                     {visibleHeaders.map(header => (
                                                         <td
                                                             key={header}
-                                                            className={`border-r border-b border-gray-700 transition p-0 align-top relative`}
+                                                            className={`border-r border-b ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'} transition p-0 align-top relative`}
                                                             style={{ height: '100%' }}
                                                         >
-                                                            <div className="w-full h-full px-2 py-1 overflow-hidden text-ellipsis whitespace-wrap flex items-center bg-gray-900/50 hover:cursor-not-allowed"
+                                                            <div className="w-full h-full px-2 py-1 overflow-hidden text-ellipsis whitespace-wrap flex items-center hover:cursor-not-allowed"
                                                                 title={row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
                                                             >
                                                                 {row[header] !== undefined && row[header] !== null ? String(row[header]) : ''}
@@ -365,8 +368,8 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
                     </div>
                 </div>
             ) : (
-                <div className='h-full flex items-center justify-center text-gray-500'>
-                    <p className='text-xl p-8 bg-gray-800 rounded-lg shadow-xl border border-gray-700'>
+                <div className='h-full flex items-center justify-center'>
+                    <p className='text-lg p-8 rounded-lg shadow-xl border border-gray-700'>
                         Select an Json file from the left panel to display its data.
                     </p>
                 </div>
@@ -378,7 +381,7 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
                     onClose={() => setIsSettingsModalOpen(false)}
                     onSave={onSaveChanges}
                     handleSettingEdit={handleSettingEdit}
-                    isDataModified={isDataModified} 
+                    isDataModified={isDataModified}
                 />
             )}
         </div>

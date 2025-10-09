@@ -23,7 +23,7 @@ const findArrays = (obj, currentPath = '') => {
         if (Object.prototype.hasOwnProperty.call(obj, key)) {
             const newPath = currentPath ? `${currentPath}.${key}` : key;
             const value = obj[key];
-            
+
             if (Array.isArray(value)) {
                 if (value.length === 0 || (value.length > 0 && typeof value[0] === 'object' && !Array.isArray(value[0]))) {
                     results.push({ path: newPath, data: value });
@@ -39,7 +39,7 @@ const findArrays = (obj, currentPath = '') => {
 //---
 
 // Endpoint 1: Get File List
-const storageDir = path.join(__dirname, '../uploads');
+const storageDir = path.join(__dirname, '../config/uploads');
 router.get('/files', (req, res) => {
     try {
         if (!fs.existsSync(storageDir)) {
@@ -63,7 +63,7 @@ router.post('/upload', upload.single('excelFile'), (req, res) => {
     if (!req.file) {
         return res.status(400).send('No file uploaded.');
     }
-    
+
     res.json({
         message: 'File uploaded successfully',
         name: req.file.originalname,
@@ -74,9 +74,9 @@ router.post('/upload', upload.single('excelFile'), (req, res) => {
 //---
 
 // Endpoint 3: Get JSON Data (Optimized for nested arrays)
-router.get('/excel-data', (req, res) => {
+router.get('/json-data', (req, res) => {
     const { path: filePath, sheet: selectedSheet } = req.query;
-    
+
     if (!filePath) {
         return res.status(400).send('File path is required.');
     }
@@ -121,9 +121,9 @@ router.get('/excel-data', (req, res) => {
 //---
 
 // Endpoint 4: Save Changes
-router.post('/excel-data/save', (req, res) => {
+router.post('/json-data/save', (req, res) => {
     const { filePath, fullJsonData } = req.body;
-    
+
     if (!filePath || !fullJsonData) {
         return res.status(400).send('File path and full JSON data are required.');
     }

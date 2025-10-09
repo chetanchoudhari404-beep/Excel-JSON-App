@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import NestedTabs from './NestedTabs'; // Import NestedTabs for recursion
+import { useTheme } from '../context/ThemeContext';
 
 // Helper function definition (Duplicated as provided in the original prompt structure)
 const toTitleCase = (str) => {
@@ -25,6 +26,9 @@ const NestedDataTable = ({
     onCellEditNested,
     isCrudDisabled = false,
 }) => {
+
+    const { theme } = useTheme();
+
     const [editingCell, setEditingCell] = useState(null);
     const [expandedRows, setExpandedRows] = useState({});
 
@@ -116,26 +120,26 @@ const NestedDataTable = ({
         <div className="overflow-x-auto max-h-[400px]"> {/* Added max-height for overflow context */}
             <table className="min-w-full text-xs table-auto border-collapse rounded">
                 {/* STICKY HEADER FIX: Added 'sticky top-0 z-10' */}
-                <thead className="sticky top-0 bg-gray-800 z-10">
+                <thead className={`sticky top-0 ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'} z-10`}>
                     <tr>
-                        {nestedObjectHeaders.length > 0 && <th className="w-10 p-2 border border-gray-700 bg-gray-800"></th>}
+                        {nestedObjectHeaders.length > 0 && <th className={`w-10 p-2 border ${theme === 'dark' ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-200'}`}></th>}
                         {visibleHeaders.map((header) => (
                             <th
                                 key={header}
-                                className="p-2 border border-gray-700 bg-gray-800 text-left font-medium text-green-400"
+                                className={`p-2 border text-left font-medium ${theme === 'dark' ? 'text-green-400 border-gray-700' : 'text-black border-gray-300'}`}
                             >
                                 {toTitleCase(header)}
                             </th>
                         ))}
-                        {!isCrudDisabled && <th className="p-2 border border-gray-700 bg-gray-800 text-center text-red-400">Actions</th>}
+                        {!isCrudDisabled && <th className={`p-2 border ${theme === 'dark' ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-200'} text-center text-red-400`}>Actions</th>}
                     </tr>
                 </thead>
                 <tbody>
                     {data.map((item, itemIndex) => (
                         <React.Fragment key={itemIndex}>
-                            <tr className="hover:bg-gray-600/50 transition bg-gray-900">
+                            <tr className={`${theme === 'dark' ? 'hover:bg-gray-600/50' : 'hover:bg-gray-300'} transition`}>
                                 {nestedObjectHeaders.length > 0 && (
-                                    <td className="w-10 p-0 text-center border border-gray-700">
+                                    <td className={`w-10 p-0 text-center border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
                                         <button
                                             onClick={() => handleToggleExpand(itemIndex)}
                                             className="p-1 rounded hover:bg-gray-700"
@@ -150,7 +154,7 @@ const NestedDataTable = ({
                                     return (
                                         <td
                                             key={header}
-                                            className={`p-0 text-gray-300 relative border border-gray-700 transition ${isCellReadOnly ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                                            className={`p-0 relative border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'} transition ${isCellReadOnly ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                                             onClick={!isCellReadOnly ? () => handleCellClick(itemIndex, header) : undefined}
                                         >
                                             {editingCell?.itemIndex === itemIndex && editingCell?.nestedHeader === header && !isCellReadOnly ? (
@@ -165,7 +169,7 @@ const NestedDataTable = ({
                                                 />
                                             ) : (
                                                 <div
-                                                    className={`px-2 py-1 overflow-hidden text-ellipsis whitespace-nowrap min-h-[28px] ${isCellReadOnly ? 'bg-gray-900/50' : 'hover:bg-gray-700/70'}`}
+                                                    className={`px-2 py-1 overflow-hidden text-ellipsis whitespace-nowrap min-h-[28px] `}
                                                     title={item[header] !== undefined && item[header] !== null ? String(item[header]) : ''}
                                                 >
                                                     {item[header] !== undefined && item[header] !== null ? String(item[header]) : ''}
@@ -175,7 +179,7 @@ const NestedDataTable = ({
                                     );
                                 })}
                                 {!isCrudDisabled && (
-                                    <td className="p-1 text-center border border-gray-700">
+                                    <td className={`p-1 text-center border ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
                                         <button
                                             onClick={() => onDeleteNestedRow(rowIndex, nestedColumn, itemIndex)}
                                             className='text-red-500 hover:text-red-400 transition flex items-center justify-center mx-auto p-1 rounded hover:bg-red-900/50'
@@ -186,11 +190,11 @@ const NestedDataTable = ({
                                 )}
                             </tr>
                             {expandedRows[itemIndex] && nestedObjectHeaders.length > 0 && (
-                                <tr key={`${itemIndex}-nested-data`} className="border-t border-gray-500">
+                                <tr key={`${itemIndex}-nested-data`}>
                                     <td colSpan={headers.length + (isCrudDisabled ? 1 : 2)} className="p-0"> 
-                                        <div className="px-4 py-2 bg-gray-900 rounded-b-lg border-t border-gray-700">
+                                        <div className="px-4 py-2">
                                             {nestedObjectHeaders.map(nestedHeader => {
-                                                const newFullPathSegment = `${nestedColumn}[${itemIndex}].${nestedHeader}`;
+                                                const newFullPathSegment = `${nestedColumn}[${itemIndex}]`;
                                                 return (
                                                     <div key={nestedHeader}>
                                                         <NestedTabs

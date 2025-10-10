@@ -14,7 +14,7 @@ const toTitleCase = (str) => {
 };
 
 // Define the column name you want to disable editing for
-const READ_ONLY_COLUMNS = ['testCaseId']; 
+const READ_ONLY_COLUMNS = ['testCaseId', 'pageId']; 
 
 const NestedDataTable = ({
     data,

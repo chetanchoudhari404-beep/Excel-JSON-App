@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Sheet, AlertTriangle, FolderKanban, Dot, CircleCheckBig, ChevronDown, ChevronRight, Settings } from 'lucide-react';
+import { Sheet, AlertTriangle, Download, FolderKanban, Dot, CircleCheckBig, ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import NestedTabs from './NestedTabs';
 import SettingsModal from './SettingsModal';
 import { useTheme } from '../context/ThemeContext';
+import { toast } from 'react-toastify';
 
 const DEFAULT_COL_WIDTH = 200;
 const DEFAULT_ROW_HEIGHT = 40;
@@ -212,12 +213,45 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
     }
 
 
-    const sheetsToIgnore = ['data.pageConfig', 'data.application', 'data.apiconfig'];
+    const sheetsToIgnore = ['data.application', 'data.apiconfig'];
     const filteredSheetNames = excelData?.sheetNames?.filter(name =>
         !sheetsToIgnore.includes(name)
     ) || [];
 
     const tabsToRender = formatSheetNames(filteredSheetNames);
+
+    const handleDownload = async (filePath, filename) => {
+        try {
+            const response = await fetch(`http://localhost:3000/json/download?path=${encodeURIComponent(filePath)}`, {
+                method: 'GET',
+            });
+
+            console.log(response);
+
+            if (!response.ok) {
+                throw new Error('Failed to download file.');
+            }
+
+            // Convert response to blob
+            const blob = await response.blob();
+
+            // Create temporary link for download
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filePath.split('\\').pop(); // Extract filename from path
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            window.URL.revokeObjectURL(url);
+            toast.success(`${filename} file downloaded !`);
+
+        } catch (error) {
+            console.error('Error downloading file:', error);
+        }
+    };
+
 
     return (
         <div className={`flex-1 p-4 flex flex-col overflow-hidden ${theme === 'dark' ? 'bg-gray-900 text-gray-100' : 'bg-gray-100 text-black'} font-sans`}>
@@ -242,14 +276,24 @@ const RightPanel = ({ excelData, onSheetSelected, handleSettingEdit, isDataModif
                                 </div>
                             )}
                         </div>
-                        <button
-                            onClick={handleOpenSettings}
-                            className={`px-4 py-2 ${theme === 'dark' ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-400 hover:bg-gray-500'} rounded-lg text-sm font-medium transition-colors flex items-center cursor-pointer`}
-                            title='Edit Application Settings (data.application sheet)'
-                        >
-                            <Settings className='w-4 h-4 mr-2' />
-                            Settings
-                        </button>
+                        <div className='flex items-center gap-2'>
+                            <button
+                                onClick={() => { handleDownload(excelData.path, excelData.filename) }}
+                                className='border px-2 py-1 rounded-md flex items-center gap-2 cursor-pointer hover:border-2'>
+                                <Download className='w-4 h-4' />
+                                Download
+                            </button>
+
+                            <button
+                                onClick={handleOpenSettings}
+                                className={`px-4 py-2 ${theme === 'dark' ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-400 hover:bg-gray-500'} rounded-lg text-sm font-medium transition-colors flex items-center cursor-pointer`}
+                                title='Edit Application Settings (data.application sheet)'
+                            >
+                                <Settings className='w-4 h-4 mr-2' />
+                                Settings
+                            </button>
+                        </div>
+
 
                     </div>
                     {tabsToRender.length > 0 && (

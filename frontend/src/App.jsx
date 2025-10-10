@@ -31,6 +31,7 @@ const App = () => {
                 throw new Error(`Failed to fetch file data: ${response.status} ${errorText}`);
             }
             const data = await response.json();
+            console.log(data);
             setSelectedFileData(data);
             setActiveFilePath(filePath);
             setIsDataModified(false);
@@ -222,6 +223,9 @@ const App = () => {
             // 3. SPECIAL LOGIC: Copy 'testCaseId' value from the previous row, if it exists
             if (previousRow && previousRow.testCaseId !== undefined) {
                 newNestedRow.testCaseId = previousRow.testCaseId;
+            }
+            if (previousRow && previousRow.pageId !== undefined) {
+                newNestedRow.pageId = previousRow.pageId;
             }
             // Note: If you want to only copy the ID, but perhaps append a suffix 
             // like "_Copy" to show it's duplicated, you could do:

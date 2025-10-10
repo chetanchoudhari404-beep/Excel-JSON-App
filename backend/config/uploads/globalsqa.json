@@ -95,21 +95,21 @@
           },
           {
             "pageId": 32,
-            "elementName": "Error Message",
-            "elementType": "Text",
-            "locatorType": "XPATH",
-            "locatorValue": "//*[text()='Username or password is incorrect']",
-            "isPageIdentifier": "No",
-            "status": "Active",
-            "eventName": null,
-            "uuid": "344e884c-ac83-40da-9705-11f37eb1af83"
+            "elementName": "New",
+            "elementType": "",
+            "locatorType": "",
+            "locatorValue": "",
+            "isPageIdentifier": "",
+            "status": "",
+            "eventName": "",
+            "uuid": ""
           }
         ],
         "status": "Active",
         "pageId": 32,
         "pageName": "Login",
         "navigation": {
-          "navigationType": "URL",
+          "navigationType": "URL 2.0",
           "navigationValue": "https://globalsqa.com//angularJs-protractor/registration-login-example/#/login"
         }
       },
@@ -367,7 +367,7 @@
               "steps": [
                 {
                   "testCaseId": 1999,
-                  "seqId": "999",
+                  "seqId": "123",
                   "type": "Given",
                   "text": "Given User is on 'Login' Page",
                   "testStepGroupName": "",
@@ -752,8 +752,8 @@
                 },
                 {
                   "testCaseId": 1999,
-                  "seqId": "888",
-                  "type": "Test",
+                  "seqId": "111",
+                  "type": "New",
                   "text": "",
                   "testStepGroupName": "",
                   "status": "",
@@ -1194,7 +1194,7 @@
         "USER_UUID": "12345",
         "APP_UUID": "f746e178-7057-4b3d-9771-6bd8aed8a3be",
         "TENANT_UUID": "58517956-a079-11ed-9d90-4787e808dcfd",
-        "TEST_SUITE_UUID": "222",
+        "TEST_SUITE_UUID": "121",
         "VERSION_NUMBER": 1
       }
     ]

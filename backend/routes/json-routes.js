@@ -90,7 +90,7 @@ router.get('/json-data', (req, res) => {
 
         const currentSheetPath = selectedSheet && sheetNames.includes(selectedSheet)
             ? selectedSheet
-            : sheetNames[1];
+            : sheetNames[0];
 
         const selectedSheetData = foundArrays.find(arr => arr.path === currentSheetPath);
         const dataToDisplay = selectedSheetData ? selectedSheetData.data : [];
@@ -137,5 +137,32 @@ router.post('/json-data/save', (req, res) => {
         res.status(500).send('Failed to save changes.');
     }
 });
+
+// Endpoint 5: Download JSON File
+router.get('/download', (req, res) => {
+    const { path: filePath } = req.query;
+
+    if (!filePath) {
+        return res.status(400).send('File path is required.');
+    }
+
+    try {
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).send('File not found.');
+        }
+
+        const fileName = path.basename(filePath);
+        res.download(filePath, fileName, (err) => {
+            if (err) {
+                console.error('Error downloading file:', err);
+                res.status(500).send('Failed to download file.');
+            }
+        });
+    } catch (error) {
+        console.error('Error handling download:', error);
+        res.status(500).send('Server error while downloading file.');
+    }
+});
+
 
 module.exports = router;
